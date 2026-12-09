@@ -140,6 +140,17 @@ def curled_tail(c, f, y=26):
     c.rect(23,y-6+tip,25,y-4+tip,C_WHITE)
 
 
+def idle_tail(c, f):
+    if f == 0:
+        curled_tail(c, 0)
+        return
+    tip_x, tip_y = [(24, 21), (23, 20), (24, 19), (25, 20)][f]
+    c.pline([(21, 28), (26, 28), (28, 26), (28, 23), (26, tip_y), (tip_x, tip_y)], 3, C_FUR_M)
+    c.rect(25, 27, 26, 29, C_FUR_D)
+    c.rect(27, 24, 29, 25, C_FUR_D)
+    c.rect(tip_x - 1, tip_y - 1, tip_x + 1, tip_y + 1, C_WHITE)
+
+
 def torso(c, y=23):
     c.ell(13,y,8,5,C_FUR_M)
     c.poly([(9,y-5),(17,y-5),(17,y-2),(15,y+1),(13,y+3),(11,y+1),(9,y-2)],C_WHITE)
@@ -177,7 +188,7 @@ def raised_tail(c, f):
 
 def st_idle(f):
     c=Cv()
-    curled_tail(c,f)
+    idle_tail(c,f)
     torso(c,23+[0,0,1,0][f])
     paw(c,8,28)
     paw(c,15,28)
@@ -274,14 +285,14 @@ def st_climb(f):
 
 
 def st_work(f):
-    """Lower chest and alternating downward taps, with distinct release frames."""
+    """Both paws rest in frame zero. The other frames alternate left and right lifts."""
     c=Cv()
     curled_tail(c,f)
     c.ell(14,24,9,4,C_FUR_M)
     c.ell(14,24,4,3,C_WHITE)
     head_at(c,"work",f)
-    limb(c,(8,22),(7,[29,27,26,28][f]))
-    limb(c,(18,22),(19,[26,28,29,27][f]))
+    limb(c,(8,22),(7,[29,25,29,29][f]))
+    limb(c,(18,22),(19,[29,29,29,25][f]))
     return c.out()
 
 

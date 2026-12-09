@@ -848,7 +848,7 @@ internal static class Program
             {
                 ("idle", 4, "eyes_open"), ("walk", 8, "eyes_open"), ("sit", 4, "eyes_open"),
                 ("sleep", 0, null), ("pet", 10, "eyes_pet"), ("drag", 6, "eyes_scared"),
-                ("fall", 12, "eyes_scared"), ("climb", 4, "eyes_open"), ("work", 2, "eyes_open"),
+                ("fall", 12, "eyes_scared"), ("climb", 4, "eyes_open"), ("work", 8, "eyes_open"),
                 ("land", 12, "eyes_open"),
                 ("sleep_enter", 8, null), ("wake_idle", 10, null), ("wake_work", 10, null),
                 ("pet_end_idle", 12, null), ("pet_end_work", 12, null),

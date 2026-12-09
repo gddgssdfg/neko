@@ -70,7 +70,7 @@ internal static partial class Program
             renderer.Tick(TimeSpan.FromMilliseconds(150)); Require(animator.FrameIndex == 1, "rest blink stuck");
             renderer.Play(PetState.Drag); renderer.Tick(TimeSpan.FromSeconds(.4));
             Require(animator.State!.Name == "drag" && animator.FrameIndex != 1, "work rest logic intercepted drag");
-            renderer.SetAtlas(SpriteAtlas.LoadSkin(Paths.Assets, "pixel")); renderer.Play(PetState.Work);
+            renderer.SetAtlas(SpriteAtlas.LoadSkin(Paths.Assets, "pixel_redraw")); renderer.Play(PetState.Work);
             renderer.Tick(TimeSpan.FromSeconds(.5)); Require(animator.FrameIndex == 1, "legacy work loop changed");
         });
         Check("invalid frame timing and input-frame declarations are rejected", () =>

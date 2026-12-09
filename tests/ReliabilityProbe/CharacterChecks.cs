@@ -13,6 +13,22 @@ internal static partial class Program
 {
     private static void RunCharacterChecks(string root)
     {
+        Check("original pixel cat rests between typing bursts and draws distinct paw poses", () =>
+        {
+            var renderer = new PetRenderer(SpriteAtlas.LoadSkin(Paths.Assets, "pixel")) { Scale = 1 };
+            var animator = Field<FrameAnimator>(renderer, "_animator");
+            renderer.Play(PetState.Work);
+            renderer.Tick(TimeSpan.FromSeconds(1));
+            Require(animator.FrameIndex == 0, "resting pixel cat kept tapping");
+            renderer.SetTypingActive(TimeSpan.FromSeconds(.5));
+            renderer.Tick(TimeSpan.FromSeconds(.126));
+            var left = Pixels(RenderAnimationFrame(renderer));
+            Require(animator.FrameIndex == 1, "first tap pose not reached");
+            renderer.Tick(TimeSpan.FromSeconds(.25));
+            Require(animator.FrameIndex == 3 && !left.SequenceEqual(Pixels(RenderAnimationFrame(renderer))), "second tap pose missing");
+            renderer.Tick(TimeSpan.FromSeconds(.2));
+            Require(animator.FrameIndex == 0, "pixel cat did not restore its neutral paws");
+        });
         Check("all bundled skins keep valid optional motion and compatible transition declarations", () =>
         {
             foreach (var file in Directory.EnumerateFiles(Paths.Assets, "skin.json", SearchOption.AllDirectories))
