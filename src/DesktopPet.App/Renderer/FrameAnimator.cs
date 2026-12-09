@@ -20,6 +20,22 @@ public sealed class FrameAnimator
     /// <summary>当前状态的播放倍率（加速/减速）</summary>
     public double Playback { get; set; } = 1.0;
 
+    public (int Index, double Opacity)? GetFrameBlend()
+    {
+        if (_state is not { SmoothFrames: true } state || IsComplete || Playback <= 0 ||
+            state.Fps <= 0 || (!Loop && _frame == state.Frames.Length - 1) ||
+            state.Frames.Length < 2)
+            return null;
+
+        var hasDurations = state.FrameDurations.Count == state.Frames.Length;
+        var duration = hasDurations ? state.FrameDurations[_frame] : 1 / state.Fps;
+        var elapsed = hasDurations ? _accumulator : _accumulator / state.Fps;
+        var window = Math.Min(duration * .6, .08);
+        var progress = Math.Clamp((elapsed - (duration - window)) / window, 0, 1);
+        if (progress <= 0) return null;
+        return ((_frame + 1) % state.Frames.Length, progress * progress * (3 - 2 * progress));
+    }
+
     /// <summary>切换状态并重置帧计时</summary>
     public void SetState(SpriteState? state) => SetState(state, restart: false);
 

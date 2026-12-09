@@ -66,6 +66,10 @@ public sealed class PetRenderer
         _clockMs < _flashEyesUntilMs ||
         _speechTimer > 0;
 
+    public bool NeedsSmoothTicks => _animator.State is { SmoothFrames: true } state &&
+        (!_animator.Loop || state.TypingRestFrame is null || _clockMs < _typingUntilMs) &&
+        !_animator.IsComplete && state.Fps > 0;
+
     public bool IsLanding => _landing;
 
     /// <summary>原画行走朝左；向右移动时整套身体、眼层和遮罩一并镜像。</summary>
@@ -266,7 +270,7 @@ public sealed class PetRenderer
             if (_speechTimer <= 0) _speechText = null;
         }
 
-        if (changed) RenderInvalidated?.Invoke();
+        if (changed || NeedsSmoothTicks) RenderInvalidated?.Invoke();
     }
 
     /// <summary>v0.1.58(任务5)：眨眼结束回到 Open 后，安排下一次眨眼绝对时刻（_clockMs 基准）。
@@ -300,14 +304,25 @@ public sealed class PetRenderer
 
         // A dedicated embedded blink must not repeat once per fast typing cycle.
         // Keep its time slot as a neutral paw-down beat; use the actual blink only at rest.
-        var frameIndex = _animator.Loop && _clockMs < _typingUntilMs && state.BlinkFrame == _animator.FrameIndex
-            && state.TypingRestFrame is int resting ? resting : _animator.FrameIndex;
+        int BodyFrame(int index) => _animator.Loop && _clockMs < _typingUntilMs && state.BlinkFrame == index
+            && state.TypingRestFrame is int resting ? resting : index;
+        var frameIndex = BodyFrame(_animator.FrameIndex);
         var frame = state.Frames[frameIndex];
         // v0.1.47：身体 Y 偏移（打字时呼吸/晃动感）
         var target = new Rect(0, _breathOffset, SpriteAtlas.FrameW * Scale, SpriteAtlas.FrameH * Scale);
 
         // 身体帧
-        dc.DrawImage(frame.Bitmap, target);
+        if (NeedsSmoothTicks && _animator.GetFrameBlend() is { } blend && BodyFrame(blend.Index) != frameIndex)
+        {
+            // Fade only near the boundary. The completed frame is drawn at full opacity.
+            dc.PushOpacity(1 - blend.Opacity);
+            dc.DrawImage(frame.Bitmap, target);
+            dc.Pop();
+            dc.PushOpacity(blend.Opacity);
+            dc.DrawImage(state.Frames[BodyFrame(blend.Index)].Bitmap, target);
+            dc.Pop();
+        }
+        else dc.DrawImage(frame.Bitmap, target);
 
         // 眼球层（叠加）—— 键盘反应瞪眼优先，其次 3 步眨眼相位（half/closed），最后正常眼球层。
         // v0.1.86：眨眼相位**优先用皮肤自己的 per-state 层**（`{state.EyeLayer}_half` / `_closed`），

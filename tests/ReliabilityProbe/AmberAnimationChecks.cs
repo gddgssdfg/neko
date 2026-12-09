@@ -9,6 +9,24 @@ internal static partial class Program
 {
     private static void RunAmberAnimationChecks(string root)
     {
+        Check("Amber smooths pose changes without shortening the cycle or blending the last one-shot frame", () =>
+        {
+            var amber = SpriteAtlas.LoadSkin(Paths.Assets, "amber");
+            var animator = new FrameAnimator();
+            animator.SetState(amber.States["walk"]);
+            animator.Tick(TimeSpan.FromMilliseconds(130));
+            Require(animator.FrameIndex == 0 && animator.GetFrameBlend() is { Index: 1, Opacity: > 0 and < 1 }, "walk has no intermediate pose");
+            animator.Tick(TimeSpan.FromMilliseconds(37));
+            Require(animator.FrameIndex == 1 && animator.GetFrameBlend() is null, "smoothing changed frame cadence");
+            animator.SetState(amber.States["wake_idle"]);
+            animator.Loop = false;
+            animator.SeekFrame(3);
+            animator.Tick(TimeSpan.FromMilliseconds(85));
+            Require(animator.GetFrameBlend() is null, "one-shot fades back to its first pose");
+            animator.SetState(SpriteAtlas.LoadSkin(Paths.Assets, "pixel").States["walk"]);
+            animator.Tick(TimeSpan.FromMilliseconds(110));
+            Require(animator.GetFrameBlend() is null, "pixel art unexpectedly blends");
+        });
         Check("uneven frame timing gives a short blink, preserves seeking and catches up after suspend", () =>
         {
             var state = SpriteAtlas.LoadSkin(Paths.Assets, "amber").States["idle"];

@@ -130,6 +130,7 @@ public sealed partial class PetWindow : Window
     {
         var desired = MotionSuspended || IsPaused ? 1000 :
             _config.BatterySaverEnabled && _onBattery ? 150 :
+            _renderer.NeedsSmoothTicks || _stateMachine.Current == PetState.Walk ? 16 :
             IsBusyActiveWindow() ? LoopIntervalMs : IdleLoopIntervalMs;
         var current = (int)_loopTimer.Interval.TotalMilliseconds;
         if (desired != current)

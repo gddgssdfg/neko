@@ -29,6 +29,7 @@ public sealed class SkinState
     /// <summary>工作动作无键盘输入时停留的帧；缺省持续循环。</summary>
     public int? TypingRestFrame { get; init; }
     public int? BlinkFrame { get; init; }
+    public bool SmoothFrames { get; init; }
 
     /// <summary>叠加的眼球层 key（<c>neko_&lt;eyeLayer&gt;.png</c>）；null 表示不叠加（如 sleep，或眼睛已画在身体里）。</summary>
     public string? EyeLayer { get; init; }
@@ -357,7 +358,8 @@ public static class SkinRegistry
                         var invalid => throw new FormatException($"状态 '{name}' 的 facing '{invalid}' 无效，应为 left/right/none"),
                     };
                     states.Add(new SkinState { Name = name!, Fps = fps, FrameDurations = durations, TypingRestFrame = restFrame, BlinkFrame = blinkFrame,
-                        EyeLayer = string.IsNullOrWhiteSpace(eye) ? null : eye, EyeOffsets = eyeOffsets, Facing = facing });
+                        EyeLayer = string.IsNullOrWhiteSpace(eye) ? null : eye, EyeOffsets = eyeOffsets, Facing = facing,
+                        SmoothFrames = !GetBool(root, "pixelArt", true) && string.IsNullOrWhiteSpace(eye) && GetBool(s, "smoothFrames", false) });
                 }
             }
             if (states.Count == 0) return null;   // 没有可用状态的皮肤不可用
