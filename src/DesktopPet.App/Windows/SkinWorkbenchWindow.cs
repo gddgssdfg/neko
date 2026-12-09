@@ -35,6 +35,7 @@ public sealed class SkinWorkbenchWindow : Window
     private readonly Border _preview = new() { Height = 300, Margin = new Thickness(0, 12, 0, 12) };
     private readonly ComboBox _states = new() { MinWidth = 170, Margin = new Thickness(0, 0, 12, 0) };
     private readonly Button _play = PluginUi.Button("暂停");
+    private readonly Button _previewTransition = PluginUi.Button("预览动作过渡");
     private readonly TextBlock _frame = PluginUi.Text("", sub: true), _details = PluginUi.Text("", sub: true),
         _status = PluginUi.Text("", sub: true), _report = PluginUi.Text("", sub: true);
     private readonly DispatcherTimer _timer = new() { Interval = TimeSpan.FromMilliseconds(33) };
@@ -73,6 +74,14 @@ public sealed class SkinWorkbenchWindow : Window
         var next = PluginUi.Button("下一帧"); next.Margin = new Thickness(10, 0, 0, 0);
         previous.Click += (_, _) => _surface.StepFrame(-1); next.Click += (_, _) => _surface.StepFrame(1);
         controls.Children.Add(previous); controls.Children.Add(next);
+        _previewTransition.Margin = new Thickness(10, 0, 0, 0);
+        _previewTransition.Click += (_, _) =>
+        {
+            _timer.Stop();
+            try { new SkinTransitionPreviewWindow(_review.Atlas) { Owner = this }.ShowDialog(); }
+            finally { UpdateTimer(); }
+        };
+        controls.Children.Add(_previewTransition);
         content.Children.Add(controls);
         _previewLayout.ColumnDefinitions.Add(new ColumnDefinition());
         _previewLayout.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
@@ -166,6 +175,7 @@ public sealed class SkinWorkbenchWindow : Window
         _surface = new SkinPreviewSurface(review.Atlas) { ShowGuides = _guides, Playback = _speed, Playing = playing, OffsetProvider = editor.GetOffset };
         _surface.FrameChanged += UpdateFrame; _surface.AnchorDragged += ApplyAnchor; _previewBody.Child = _surface;
         _states.ItemsSource = review.Info.States.Select(s => s.Name).ToArray();
+        _previewTransition.Visibility = review.Atlas.Transitions.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
         _states.SelectedItem = selected is not null && review.Atlas.States.ContainsKey(selected) ? selected : "idle";
         _details.Text = $"{review.Info.DisplayName} · {review.Info.Id} · {review.Info.FrameWidth}×{review.Info.FrameHeight} · 每动作 {review.Info.Frames} 帧\n{_source}";
         _report.Text = $"基础校验通过：{review.Info.States.Count} 组动作，{review.Info.Transitions.Count} 条过渡声明。\n"
@@ -207,6 +217,7 @@ public sealed class SkinWorkbenchWindow : Window
         _save.IsEnabled = _editor.IsDirty && !_surface.IsAnchorDragging;
         _export.IsEnabled = !_editor.IsDirty && !_surface.IsAnchorDragging;
         _states.IsEnabled = _play.IsEnabled = !_surface.IsAnchorDragging;
+        _previewTransition.IsEnabled = !_editor.IsDirty && !_surface.IsAnchorDragging;
         Title = "Neko 皮肤工作台" + (_editor.IsDirty ? " · 未保存" : "");
         UpdateTimer();
     }

@@ -21,7 +21,8 @@
     },
     {
       "name": "walk",
-      "fps": 7,
+      "fps": 10,
+      "facing": "left",
       "eyeLayer": null
     },
     {
@@ -57,10 +58,12 @@
     {
       "name": "work",
       "fps": 8,
+      "typingRestFrame": 0,
       "eyeLayer": null
     }
   ],
   "motion": {
+    "walkStride": 9,
     "gazeMaxX": 0.55,
     "gazeMaxY": 0.3,
     "blinkMinSeconds": 2.5,
