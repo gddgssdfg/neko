@@ -49,7 +49,8 @@ public static class EyeGazeMath
     public static ImageBrush? SocketBrush(SpriteAtlas atlas, string? stateEyeLayer, string key, Size target)
     {
         if (string.IsNullOrEmpty(stateEyeLayer) || key == stateEyeLayer + "_closed"
-            || atlas.GetEye(stateEyeLayer + "_closed") is not { } socket) return null;
+            || (atlas.HasExplicitSocketMask(stateEyeLayer) && IsFixedExpression(null, key))
+            || atlas.GetSocketMask(stateEyeLayer) is not { } socket) return null;
         var brush = new ImageBrush(socket)
         {
             Stretch = Stretch.Fill, ViewportUnits = BrushMappingMode.Absolute,

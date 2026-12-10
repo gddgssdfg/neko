@@ -50,6 +50,23 @@ internal static partial class Program
         }
         var directions = new[] { new Vector(-1,-1), new Vector(0,-1), new Vector(1,-1), new Vector(-1,0), default(Vector),
             new Vector(1,0), new Vector(-1,1), new Vector(0,1), new Vector(1,1) };
+        Check("independent socket mask overrides the fallback without clipping blink art", () =>
+        {
+            var directory = Synthetic("gaze-explicit-mask");
+            var path = Path.Combine(directory, "neko_eyes_open_socket.png");
+            var legacy = SpriteAtlas.InspectFolder(directory);
+            var size = new Size(32, 32);
+            Write(path, 32, 32, dc => dc.DrawRectangle(Brushes.White, null, new Rect(10, 10, 2, 2)));
+            var atlas = SpriteAtlas.InspectFolder(directory);
+            var mask = EyeGazeMath.SocketBrush(atlas, "eyes_open", "eyes_open", size);
+            Require(mask is not null && !ReferenceEquals(mask.ImageSource, atlas.GetEye("eyes_open_closed")), "explicit mask was ignored");
+            Require(EyeGazeMath.SocketBrush(atlas, "eyes_open", "eyes_open_closed", size) is null, "blink layer was clipped");
+            Require(Pixels(atlas.GetEye("eyes_open_closed")!).SequenceEqual(Pixels(legacy.GetEye("eyes_open_closed")!)), "blink artwork changed");
+            Write(path, 16, 16, dc => dc.DrawRectangle(Brushes.White, null, new Rect(1, 1, 2, 2)));
+            atlas = SpriteAtlas.InspectFolder(directory);
+            mask = EyeGazeMath.SocketBrush(atlas, "eyes_open", "eyes_open", size);
+            Require(ReferenceEquals(mask?.ImageSource, atlas.GetEye("eyes_open_closed")), "wrong-sized mask displaced the fallback");
+        });
         Check("shared gaze math keeps legacy limits, diagonal ellipse and fixed expressions", () =>
         {
             var atlas = SpriteAtlas.LoadSkin(Paths.Assets, "pixel");

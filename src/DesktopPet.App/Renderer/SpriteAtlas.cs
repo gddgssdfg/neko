@@ -51,6 +51,7 @@ public sealed class SpriteAtlas
 
     private readonly Dictionary<string, SpriteState> _states = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, BitmapSource> _eyes = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, BitmapSource> _socketMasks = new(StringComparer.OrdinalIgnoreCase);
     public BitmapSource? Shadow { get; private set; }
     /// <summary>皮肤 id（来自 skin.json）。</summary>
     public string Skin { get; private set; } = SkinRegistry.DefaultSkinId;
@@ -234,7 +235,12 @@ public sealed class SpriteAtlas
         foreach (var eye in info.EyeLayers)
         {
             if (!atlas._eyes.TryGetValue(eye, out var pupil)) continue;
-            if (!atlas._eyes.TryGetValue(eye + "_closed", out var socket)) continue;   // 旧皮肤无闭合层 → 不生成素材限位数据；渲染器仍施加保守限幅，但无 alpha 裁剪
+            var explicitMask = TryLoadOptionalPng(Path.Combine(skinDir, SocketMaskFileName(eye)));
+            if (explicitMask is not null && explicitMask.PixelWidth == pupil.PixelWidth &&
+                explicitMask.PixelHeight == pupil.PixelHeight && !AlphaBBox(explicitMask).IsEmpty)
+                atlas._socketMasks[eye] = explicitMask;
+            var socket = atlas.GetSocketMask(eye);
+            if (socket is null) continue;
             var safe = ComputeEyeSafeShift(pupil);
             if (safe is null) continue;
             atlas._eyeSafeShift[eye] = safe.Value;
@@ -346,6 +352,13 @@ public sealed class SpriteAtlas
         if (x1 < x0 || y1 < y0) return new Int32Rect(0, 0, 0, 0);
         return new Int32Rect(x0, y0, x1 - x0 + 1, y1 - y0 + 1);
     }
+
+    internal static string SocketMaskFileName(string key) => $"neko_{key}_socket.png";
+
+    internal BitmapSource? GetSocketMask(string key) =>
+        _socketMasks.GetValueOrDefault(key) ?? GetEye(key + "_closed");
+
+    internal bool HasExplicitSocketMask(string key) => _socketMasks.ContainsKey(key);
     /// <summary>读 alpha（统一转 Bgra32），返回「每列是否存在不透明像素」。</summary>
     private static bool[] AlphaColumns(BitmapSource src, byte threshold)
     {

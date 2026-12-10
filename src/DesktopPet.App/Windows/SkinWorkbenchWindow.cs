@@ -21,6 +21,7 @@ public sealed class SkinWorkbenchWindow : Window
         _unclippedGaze = new() { Content = "对比裁剪前眼层（半透明）", Margin = new Thickness(0, 10, 0, 0) };
     private readonly Expander _gazePanel = new() { Margin = new Thickness(0, 0, 0, 16) };
     private readonly TextBlock _gazeInfo = PluginUi.Text("", sub: true);
+    private readonly Button _editSocket = PluginUi.Button("编辑眼眶遮罩");
     private readonly List<Button> _gazeButtons = [];
     private Vector _gazeDirection;
     private readonly CheckBox _editAnchors = new() { Content = "编辑眼层锚点（拖动蓝框）" };
@@ -113,6 +114,21 @@ public sealed class SkinWorkbenchWindow : Window
             _gazeButtons.Add(button); _gazeDirections.Children.Add(button);
         }
         _gazeInfo.TextWrapping = TextWrapping.Wrap; gazeContent.Children.Add(_gazeInfo);
+        gazeContent.Children.Add(_editSocket);
+        _editSocket.Click += (_, _) =>
+        {
+            _surface.Playing = false;
+            UpdateTimer();
+            try
+            {
+                var offset = _surface.CurrentEyeOffset;
+                var dialog = new SkinSocketMaskWindow(_source, _review.Atlas, _surface.State, _surface.FrameIndex,
+                    new Vector(offset.X, offset.Y)) { Owner = this };
+                if (dialog.ShowDialog() == true) Reload(_source);
+            }
+            catch (Exception error) { _status.Text = error.Message; }
+            finally { UpdateFrame(); }
+        };
         _gazePanel.Content = gazeContent; content.Children.Add(_gazePanel);
         _gazePreview.Checked += (_, _) => { _surface.CancelAnchorDrag(); _editAnchors.IsChecked = false; _surface.Playing = false; UpdateFrame(); };
         _gazePreview.Unchecked += (_, _) => UpdateFrame();
@@ -198,12 +214,14 @@ public sealed class SkinWorkbenchWindow : Window
         var editable = !inspecting && _editor.CanEdit(state.Name) && _editAnchors.IsChecked == true;
         foreach (var button in _gazeButtons) button.IsEnabled = inspecting && _surface.CanPreviewGaze;
         _unclippedGaze.IsEnabled = inspecting && _surface.HasSocketMask;
+        _editSocket.IsEnabled = _surface.CanPreviewGaze && !_editor.IsDirty && !_surface.IsAnchorDragging
+            && !EyeGazeMath.IsFixedExpression(state.Name, state.EyeLayer!);
         _gazeDirections.Visibility = inspecting ? Visibility.Visible : Visibility.Collapsed;
         if (inspecting && _surface.CanPreviewGaze)
         {
             var gaze = _surface.GazeOffset;
             _frame.Text += $"\n视线方向 ({_gazeDirection.X}, {_gazeDirection.Y}) · 位移 ({gaze.X:0.###}, {gaze.Y:0.###}) 源像素 · " + (EyeGazeMath.IsFixedExpression(state.Name, state.EyeLayer!) ? "表情固定，不平移"
-                : _surface.HasSocketMask ? "遮罩裁剪已启用" : "无闭合层遮罩，仅限幅，需目视检查");
+                : _surface.HasSocketMask ? "遮罩裁剪已启用" : "无眼眶遮罩，仅限制位移");
         }
         UpdateGazeInfo();
         _surface.InvalidateVisual();
@@ -230,7 +248,7 @@ public sealed class SkinWorkbenchWindow : Window
         _gazeInfo.Text = $"方向 ({_gazeDirection.X}, {_gazeDirection.Y}) · 实际位移 ({offset.X:0.###}, {offset.Y:0.###}) 源像素\n"
             + $"橙色椭圆：中心可移动范围，X ±{limits.X:0.###} / Y ±{limits.Y:0.###} 源像素。\n"
             + (fixedExpression ? "当前为闭眼、半闭或抚摸表情，主程序固定眼层，不随视线移动。\n" : "")
-            + (fixedExpression ? "当前表情不进行视线平移。" : _surface.HasSocketMask ? "绿色区域：主程序使用的闭合层 alpha 遮罩。开启对比可查看裁剪前眼层。"
+            + (fixedExpression ? "当前表情不进行视线平移。" : _surface.HasSocketMask ? "绿色区域是主程序使用的眼眶遮罩。开启对比可查看裁剪前眼层。"
                 : "缺少可用的闭合层遮罩：只有椭圆限幅，无法自动确认眼眶安全，请逐帧目视检查。")
             + (_surface.GazeOutsideFrame ? "\n提示：未裁剪眼层的包围盒已超出源画幅，请检查锚点。" : "")
             + "\n遮罩会随锚点一起移动，不能据此保证眼睛与脸部对齐。预览不叠加打字、眨眼或行走镜像。";
