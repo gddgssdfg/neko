@@ -132,16 +132,17 @@ public sealed class SpriteAtlas
             if (!info.States.Any(s => s.Name == state)) throw new FormatException($"缺少动作声明：{state}");
         foreach (var state in info.States)
         {
+            var frameCount = state.FrameCount ?? info.Frames;
             var paths = info.Layout == SkinLayout.Sheet
                 ? new[] { Path.Combine(directory, $"neko_{state.Name}.png") }
-                : Enumerable.Range(0, info.Frames).Select(i => Path.Combine(directory, $"neko_{state.Name}_{i}.png"));
+                : Enumerable.Range(0, frameCount).Select(i => Path.Combine(directory, $"neko_{state.Name}_{i}.png"));
             foreach (var path in paths)
             {
                 if (!File.Exists(path)) throw new FormatException($"缺少帧图：{Path.GetFileName(path)}");
                 using var stream = File.OpenRead(path);
                 var decoder = new PngBitmapDecoder(stream, BitmapCreateOptions.DelayCreation, BitmapCacheOption.None);
                 var bitmap = decoder.Frames[0];
-                int width = info.FrameWidth * (info.Layout == SkinLayout.Sheet ? info.Frames : 1);
+                int width = info.FrameWidth * (info.Layout == SkinLayout.Sheet ? frameCount : 1);
                 if (bitmap.PixelWidth != width || bitmap.PixelHeight != info.FrameHeight)
                     throw new FormatException($"{Path.GetFileName(path)} 应为 {width}×{info.FrameHeight}，实际 {bitmap.PixelWidth}×{bitmap.PixelHeight}");
             }
@@ -159,12 +160,13 @@ public sealed class SpriteAtlas
         {
             try
             {
-                var frames = new SpriteFrame[info.Frames];
+                var frameCount = state.FrameCount ?? info.Frames;
+                var frames = new SpriteFrame[frameCount];
                 bool complete = true;
 
                 if (info.Layout == SkinLayout.Files)
                 {
-                    for (int f = 0; f < info.Frames; f++)
+                    for (int f = 0; f < frameCount; f++)
                     {
                         var p = Path.Combine(skinDir, $"neko_{state.Name}_{f}.png");
                         if (!File.Exists(p)) { complete = false; break; }
@@ -181,9 +183,9 @@ public sealed class SpriteAtlas
                     else
                     {
                         var sheet = LoadPng(p);
-                        if ((long)info.FrameWidth * info.Frames > sheet.PixelWidth || info.FrameHeight > sheet.PixelHeight)
-                            throw new FormatException($"雪碧图尺寸 {sheet.PixelWidth}×{sheet.PixelHeight} 小于清单要求的 {(long)info.FrameWidth * info.Frames}×{info.FrameHeight}");
-                        for (int f = 0; f < info.Frames; f++)
+                        if ((long)info.FrameWidth * frameCount > sheet.PixelWidth || info.FrameHeight > sheet.PixelHeight)
+                            throw new FormatException($"雪碧图尺寸 {sheet.PixelWidth}×{sheet.PixelHeight} 小于清单要求的 {(long)info.FrameWidth * frameCount}×{info.FrameHeight}");
+                        for (int f = 0; f < frameCount; f++)
                         {
                             frames[f] = new SpriteFrame
                             {

@@ -31,7 +31,7 @@ public sealed class SkinAnchorEditor
         _document = JsonNode.Parse(stream)?.AsObject() ?? throw new FormatException("skin.json 必须是对象。");
         foreach (var state in Review.Info.States)
         {
-            var offsets = Enumerable.Range(0, Review.Info.Frames)
+            var offsets = Enumerable.Range(0, state.FrameCount ?? Review.Info.Frames)
                 .Select(i => i < state.EyeOffsets.Count ? state.EyeOffsets[i] : default).ToArray();
             _values[state.Name] = offsets; _saved[state.Name] = offsets.ToArray();
         }
@@ -85,7 +85,7 @@ public sealed class SkinAnchorEditor
                 if (_values[name].SequenceEqual(_saved[name])) continue;
                 var offsets = node["eyeOffsets"]?.AsArray() ?? new JsonArray();
                 if (node["eyeOffsets"] is null) node["eyeOffsets"] = offsets;
-                while (offsets.Count < Review.Info.Frames) offsets.Add(new JsonObject { ["x"] = 0, ["y"] = 0 });
+                while (offsets.Count < _values[name].Length) offsets.Add(new JsonObject { ["x"] = 0, ["y"] = 0 });
                 for (int i = 0; i < offsets.Count; i++)
                 {
                     if (_values[name][i] == _saved[name][i]) continue;

@@ -15,6 +15,9 @@ internal static partial class Program
         {
             var atlas = SpriteAtlas.LoadSkin(Paths.Assets, "amber");
             var walk = atlas.States["walk"];
+            Require(walk.Frames.Length == 8 && walk.Fps == 12 && !walk.SmoothFrames, "walk must use eight original poses");
+            Require(walk.Frames.Select(frame => Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(Pixels(frame.Bitmap))))
+                .Distinct().Count() == 8, "walking art repeats a frame");
             Require(walk.Facing == SkinFacing.Right, "right-facing artwork has no direction declaration");
             var alphaBounds = typeof(SpriteAtlas).GetMethod("AlphaBBox", BindingFlags.Static | BindingFlags.NonPublic)!;
             var ground = walk.Frames.Select(frame => (Int32Rect)alphaBounds.Invoke(null, [frame.Bitmap])!).ToArray();
@@ -48,26 +51,39 @@ internal static partial class Program
     {
         Directory.CreateDirectory(output);
         var renderer = new PetRenderer(SpriteAtlas.LoadSkin(Paths.Assets, "amber")) { Scale = 4 };
+        var previous = Environment.GetEnvironmentVariable("NEKO_COMPARE_AMBER_WALK");
+        var before = string.IsNullOrEmpty(previous) ? null : new PetRenderer(SpriteAtlas.LoadSkin(previous, "amber")) { Scale = 4 };
+        before?.Play(PetState.Walk);
         renderer.Play(PetState.Walk);
         var encoder = new GifBitmapEncoder();
-        for (var index = 0; index < 48; index++)
+        const int count = 80;
+        const double interval = .04;
+        for (var index = 0; index < count; index++)
         {
-            var right = index < 24;
+            var right = index < count / 2;
             renderer.SetWalkDirection(right ? renderer.WalkSpeed : -renderer.WalkSpeed);
-            var x = 50 + renderer.WalkSpeed * (right ? index : 48 - index) * .1;
+            before?.SetWalkDirection(right ? renderer.WalkSpeed : -renderer.WalkSpeed);
+            var x = 50 + renderer.WalkSpeed * (right ? index : count - index) * interval;
             var visual = new DrawingVisual();
             RenderOptions.SetBitmapScalingMode(visual, BitmapScalingMode.HighQuality);
             using (var dc = visual.RenderOpen())
             {
-                dc.DrawRectangle(new SolidColorBrush(Color.FromRgb(35, 32, 29)), null, new Rect(0, 0, 400, 200));
-                dc.DrawText(new FormattedText(right ? "Walk right" : "Walk left", System.Globalization.CultureInfo.InvariantCulture,
+                dc.DrawRectangle(new SolidColorBrush(Color.FromRgb(35, 32, 29)), null, new Rect(0, 0, 400, before is null ? 200 : 400));
+                dc.DrawText(new FormattedText("New: 8 drawn poses / 12 fps", System.Globalization.CultureInfo.InvariantCulture,
                     FlowDirection.LeftToRight, new Typeface("Segoe UI"), 16, Brushes.Wheat, 1), new Point(16, 12));
                 var floor = new Pen(new SolidColorBrush(Color.FromRgb(100, 89, 75)), 1);
                 dc.DrawLine(floor, new Point(8, 175), new Point(392, 175));
                 for (var mark = 16; mark < 400; mark += 32) dc.DrawLine(floor, new Point(mark, 175), new Point(mark, 180));
                 dc.PushTransform(new TranslateTransform(x, 50)); renderer.Draw(dc); dc.Pop();
+                if (before is not null)
+                {
+                    dc.DrawText(new FormattedText("Previous: 4 drawn poses / 6 fps + blend", System.Globalization.CultureInfo.InvariantCulture,
+                        FlowDirection.LeftToRight, new Typeface("Segoe UI"), 16, Brushes.Wheat, 1), new Point(16, 212));
+                    dc.DrawLine(floor, new Point(8, 375), new Point(392, 375));
+                    dc.PushTransform(new TranslateTransform(x, 250)); before.Draw(dc); dc.Pop();
+                }
             }
-            var bitmap = new RenderTargetBitmap(400, 200, 96, 96, PixelFormats.Pbgra32); bitmap.Render(visual);
+            var bitmap = new RenderTargetBitmap(400, before is null ? 200 : 400, 96, 96, PixelFormats.Pbgra32); bitmap.Render(visual);
             var palette = new BitmapPalette(bitmap, 256);
             encoder.Frames.Add(BitmapFrame.Create(new FormatConvertedBitmap(bitmap, PixelFormats.Indexed8, palette, 0)));
             if (index is 0 or 2 or 4 or 5 or 24)
@@ -75,8 +91,9 @@ internal static partial class Program
                 var png = new PngBitmapEncoder(); png.Frames.Add(BitmapFrame.Create(bitmap));
                 using var still = File.Create(Path.Combine(output, $"amber-walk-{index:D2}.png")); png.Save(still);
             }
-            renderer.Tick(TimeSpan.FromSeconds(.1));
+            renderer.Tick(TimeSpan.FromSeconds(interval));
+            before?.Tick(TimeSpan.FromSeconds(interval));
         }
-        SaveTimedCharacterGif(encoder, Path.Combine(output, "amber-walk.gif"), 48, 10);
+        SaveTimedCharacterGif(encoder, Path.Combine(output, "amber-walk.gif"), count, 4);
     }
 }

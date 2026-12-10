@@ -13,7 +13,13 @@ internal static partial class Program
         {
             var amber = SpriteAtlas.LoadSkin(Paths.Assets, "amber");
             var animator = new FrameAnimator();
-            animator.SetState(amber.States["walk"]);
+            animator.SetState(new SpriteState
+            {
+                Name = "walk-blend-fixture",
+                Frames = amber.States["walk"].Frames.Take(4).ToArray(),
+                Fps = 6,
+                SmoothFrames = true,
+            });
             animator.Tick(TimeSpan.FromMilliseconds(130));
             Require(animator.FrameIndex == 0 && animator.GetFrameBlend() is { Index: 1, Opacity: > 0 and < 1 }, "walk has no intermediate pose");
             animator.Tick(TimeSpan.FromMilliseconds(37));

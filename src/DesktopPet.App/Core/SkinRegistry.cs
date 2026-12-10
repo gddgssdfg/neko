@@ -30,6 +30,7 @@ public sealed class SkinState
     public int? TypingRestFrame { get; init; }
     public int? BlinkFrame { get; init; }
     public bool SmoothFrames { get; init; }
+    public int? FrameCount { get; init; }
 
     /// <summary>叠加的眼球层 key（<c>neko_&lt;eyeLayer&gt;.png</c>）；null 表示不叠加（如 sleep，或眼睛已画在身体里）。</summary>
     public string? EyeLayer { get; init; }
@@ -309,10 +310,18 @@ public static class SkinRegistry
                     // 引擎侧是支持静止的：FrameAnimator.Tick 里 `if (fps <= 0) return false;`（帧永不推进）。
                     // 这里只拦真正非法的值：负数 / NaN（缺字段时 GetDouble 回落成 0 → 视为静止，偏宽容但有意义）。
                     if (fps < 0 || !double.IsFinite(fps)) throw new FormatException($"状态 '{name}' 的 fps 必须为有限非负数");
+                    int? frameCount = null;
+                    if (s.TryGetProperty("frames", out var frameValue))
+                    {
+                        if (frameValue.ValueKind != JsonValueKind.Number || !frameValue.TryGetInt32(out var count) || count is < 1 or > 256)
+                            throw new FormatException($"状态 '{name}' 的 frames 必须为 1–256 的整数");
+                        frameCount = count;
+                    }
+                    var stateFrames = frameCount ?? frames;
                     var durations = new List<double>();
                     if (s.TryGetProperty("frameDurations", out var timings))
                     {
-                        if (timings.ValueKind != JsonValueKind.Array || timings.GetArrayLength() != frames)
+                        if (timings.ValueKind != JsonValueKind.Array || timings.GetArrayLength() != stateFrames)
                             throw new FormatException($"状态 '{name}' 的 frameDurations 必须与 frames 数量一致");
                         foreach (var timing in timings.EnumerateArray())
                         {
@@ -325,7 +334,7 @@ public static class SkinRegistry
                     int? ReadFrame(string key)
                     {
                         if (!s.TryGetProperty(key, out var value)) return null;
-                        if (value.ValueKind != JsonValueKind.Number || !value.TryGetInt32(out var index) || index < 0 || index >= frames)
+                        if (value.ValueKind != JsonValueKind.Number || !value.TryGetInt32(out var index) || index < 0 || index >= stateFrames)
                             throw new FormatException($"状态 '{name}' 的 {key} 必须是有效的零起始帧号");
                         return index;
                     }
@@ -338,7 +347,7 @@ public static class SkinRegistry
                     var eyeOffsets = new List<SkinEyeOffset>();
                     if (s.TryGetProperty("eyeOffsets", out var offsets))
                     {
-                        if (offsets.ValueKind != JsonValueKind.Array || offsets.GetArrayLength() != frames)
+                        if (offsets.ValueKind != JsonValueKind.Array || offsets.GetArrayLength() != stateFrames)
                             throw new FormatException($"状态 '{name}' 的 eyeOffsets 必须与 frames 数量一致");
                         foreach (var offset in offsets.EnumerateArray())
                         {
@@ -357,7 +366,7 @@ public static class SkinRegistry
                         "right" => SkinFacing.Right,
                         var invalid => throw new FormatException($"状态 '{name}' 的 facing '{invalid}' 无效，应为 left/right/none"),
                     };
-                    states.Add(new SkinState { Name = name!, Fps = fps, FrameDurations = durations, TypingRestFrame = restFrame, BlinkFrame = blinkFrame,
+                    states.Add(new SkinState { Name = name!, Fps = fps, FrameCount = frameCount, FrameDurations = durations, TypingRestFrame = restFrame, BlinkFrame = blinkFrame,
                         EyeLayer = string.IsNullOrWhiteSpace(eye) ? null : eye, EyeOffsets = eyeOffsets, Facing = facing,
                         SmoothFrames = !GetBool(root, "pixelArt", true) && string.IsNullOrWhiteSpace(eye) && GetBool(s, "smoothFrames", false) });
                 }

@@ -193,7 +193,7 @@ public sealed class SkinWorkbenchWindow : Window
         _states.ItemsSource = review.Info.States.Select(s => s.Name).ToArray();
         _previewTransition.Visibility = review.Atlas.Transitions.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
         _states.SelectedItem = selected is not null && review.Atlas.States.ContainsKey(selected) ? selected : "idle";
-        _details.Text = $"{review.Info.DisplayName} · {review.Info.Id} · {review.Info.FrameWidth}×{review.Info.FrameHeight} · 每动作 {review.Info.Frames} 帧\n{_source}";
+        _details.Text = $"{review.Info.DisplayName} · {review.Info.Id} · {review.Info.FrameWidth}×{review.Info.FrameHeight} · 默认 {review.Info.Frames} 帧\n{_source}";
         _report.Text = $"基础校验通过：{review.Info.States.Count} 组动作，{review.Info.Transitions.Count} 条过渡声明。\n"
             + (review.Warnings.Count == 0 ? "未发现额外提示。仍需检查动作表现与素材许可。" : "作者提示（不阻止打包）：\n• " + string.Join("\n• ", review.Warnings));
         UpdateFrame();

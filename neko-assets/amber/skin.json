@@ -18,8 +18,8 @@
     },
     {
       "name": "walk",
-      "fps": 6,
-      "smoothFrames": true,
+      "frames": 8,
+      "fps": 12,
       "facing": "right",
       "eyeLayer": null
     },

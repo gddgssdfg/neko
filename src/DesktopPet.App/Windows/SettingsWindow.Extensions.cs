@@ -30,7 +30,7 @@ public sealed partial class SettingsWindow
                 var atlas = ExtensionInstaller.InspectSkin(source);
                 var info = SkinRegistry.InspectFolder(source);
                 title = info.DisplayName; expectedId = info.Id;
-                details = $"{info.Id} · {info.FrameWidth}×{info.FrameHeight} · 每动作 {info.Frames} 帧\n已校验 {info.States.Count} 组动作与帧尺寸。\n\n安装不会覆盖已有皮肤；安装后可在外观列表选择。";
+                details = $"{info.Id} · {info.FrameWidth}×{info.FrameHeight} · 默认 {info.Frames} 帧\n已校验 {info.States.Count} 组动作与帧尺寸。\n\n安装不会覆盖已有皮肤；安装后可在外观列表选择。";
                 picture = ExtensionInstaller.SkinPreview(atlas);
             }
             var preview = new ExtensionPreviewWindow(title, details, picture, plugin ? "安装并保持停用" : "安装皮肤", plugin ? null : source) { Owner = this };

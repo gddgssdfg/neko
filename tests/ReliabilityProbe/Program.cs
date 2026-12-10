@@ -195,7 +195,7 @@ internal static partial class Program
             foreach (var state in info.States)
             {
                 atlas.States.TryGetValue(state.Name, out var loaded);
-                Require(loaded is not null && loaded.Frames.Length == info.Frames, "missing frames: " + state.Name);
+                Require(loaded is not null && loaded.Frames.Length == (state.FrameCount ?? info.Frames), "missing frames: " + state.Name);
             }
         });
         Check("plugin SDK palette follows host theme while custom colors survive", () =>
