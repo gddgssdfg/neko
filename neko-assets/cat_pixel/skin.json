@@ -16,7 +16,9 @@
   "states": [
     {
       "name": "idle",
-      "fps": 0,
+      "frames": 4,
+      "fps": 4,
+      "frameDurations": [1.25, 0.25, 0.35, 0.25],
       "eyeLayer": "eyes_idle"
     },
     {
@@ -32,7 +34,9 @@
     },
     {
       "name": "sleep",
-      "fps": 0,
+      "frames": 4,
+      "fps": 4,
+      "frameDurations": [0.9, 0.35, 0.55, 0.35],
       "eyeLayer": null
     },
     {

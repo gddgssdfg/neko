@@ -19,6 +19,11 @@ internal static partial class Program
     private static int Main(string[] args)
     {
         if (args.Contains("--dpi96")) SetThreadDpiAwarenessContext(new IntPtr(-1));
+        if (args.Length == 2 && args[0] == "--capture-all-skins")
+        {
+            CaptureAllSkins(Path.GetFullPath(args[1]));
+            return 0;
+        }
         var root = Path.Combine(Path.GetTempPath(), "neko-reliability-" + Guid.NewGuid().ToString("N"));
         Environment.SetEnvironmentVariable("NEKO_DATA_DIR", root);
         Paths.EnsureCreated();

@@ -2014,7 +2014,7 @@ internal static class Program
                 // 待机/坐/睡必须是静止（fps=0，帧不推进）；其余必须是动画（fps>0）
                 foreach (var st in info.States)
                 {
-                    bool isStatic = staticStates.Contains(st.Name);
+                    bool isStatic = id == "cat_pixel" ? st.Name == "sit" : staticStates.Contains(st.Name);
                     if (isStatic && st.Fps > 0)
                         throw new Exception($"{id}.{st.Name} 应静止(fps=0)，实际 {st.Fps}");
                     if (!isStatic && st.Fps <= 0)
@@ -2027,8 +2027,9 @@ internal static class Program
                     throw new Exception($"{id} 应有 9 状态，实际 {atlas.States.Count}");
                 foreach (var st in atlas.States.Values)
                 {
-                    if (st.Frames.Length != 8)
-                        throw new Exception($"{id}.{st.Name} 应有 8 帧，实际 {st.Frames.Length}");
+                    var frameCount = info.States.Single(state => state.Name == st.Name).FrameCount ?? info.Frames;
+                    if (st.Frames.Length != frameCount)
+                        throw new Exception($"{id}.{st.Name} 应有 {frameCount} 帧，实际 {st.Frames.Length}");
                     foreach (var fr in st.Frames)
                     {
                         if (fr.Bitmap.PixelWidth != info.FrameWidth || fr.Bitmap.PixelHeight != info.FrameHeight)
